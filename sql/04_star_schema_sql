@@ -1,0 +1,112 @@
+DROP TABLE IF EXISTS dim_customer;
+
+CREATE TABLE dim_customer AS
+SELECT
+    ROW_NUMBER() OVER (ORDER BY customer_id) AS customer_key,
+    customer_id
+FROM (
+    SELECT DISTINCT COALESCE(NULLIF(customer_id, ''), 'UNKNOWN') AS customer_id
+    FROM stg_online_retail
+) c;
+
+SELECT COUNT(*) AS customer_count
+FROM dim_customer;
+----------------------------------------------------------------------------------------
+DROP TABLE IF EXISTS dim_product;
+
+CREATE TABLE dim_product AS
+SELECT
+    ROW_NUMBER() OVER (ORDER BY stock_code) AS product_key,
+    stock_code,
+    MAX(description) AS product_description
+FROM stg_online_retail
+WHERE stock_code IS NOT NULL
+  AND stock_code <> ''
+GROUP BY stock_code;
+
+SELECT COUNT(*) AS product_count
+FROM dim_product;
+
+SELECT *
+FROM dim_product
+LIMIT 10;
+----------------------------------------------------------------------------------------
+DROP TABLE IF EXISTS dim_country;
+
+CREATE TABLE dim_country AS
+SELECT
+    ROW_NUMBER() OVER (ORDER BY country) AS country_key,
+    country AS country_name
+FROM (
+    SELECT DISTINCT country
+    FROM stg_online_retail
+    WHERE country IS NOT NULL
+      AND country <> ''
+) c;
+
+SELECT COUNT(*) AS country_count
+FROM dim_country;
+
+SELECT *
+FROM dim_country
+ORDER BY country_key;
+----------------------------------------------------------------------------------------
+DROP TABLE IF EXISTS dim_date;
+
+CREATE TABLE dim_date AS
+SELECT
+    ROW_NUMBER() OVER (ORDER BY invoice_date::date) AS date_key,
+    invoice_date::date AS full_date,
+    EXTRACT(YEAR FROM invoice_date)::INT AS year,
+    EXTRACT(QUARTER FROM invoice_date)::INT AS quarter,
+    EXTRACT(MONTH FROM invoice_date)::INT AS month,
+    TO_CHAR(invoice_date, 'Month') AS month_name,
+    EXTRACT(WEEK FROM invoice_date)::INT AS week,
+    EXTRACT(DAY FROM invoice_date)::INT AS day,
+    TO_CHAR(invoice_date, 'Day') AS weekday
+FROM (
+    SELECT DISTINCT invoice_date::date AS invoice_date
+    FROM stg_online_retail
+) d;
+
+SELECT COUNT(*) AS date_count
+FROM dim_date;
+
+SELECT *
+FROM dim_date
+ORDER BY full_date
+LIMIT 10;
+----------------------------------------------------------------------------------------
+DROP TABLE IF EXISTS fact_sales;
+
+CREATE TABLE fact_sales AS
+SELECT
+    ROW_NUMBER() OVER (ORDER BY s.invoice_no, s.stock_code, s.invoice_date) AS sales_key,
+    s.invoice_no,
+    dc.customer_key,
+    dp.product_key,
+    dco.country_key,
+    dd.date_key,
+    s.quantity,
+    s.unit_price,
+    s.sales_amount
+FROM stg_online_retail s
+LEFT JOIN dim_customer dc
+    ON COALESCE(NULLIF(s.customer_id, ''), 'UNKNOWN') = dc.customer_id
+LEFT JOIN dim_product dp
+    ON s.stock_code = dp.stock_code
+LEFT JOIN dim_country dco
+    ON s.country = dco.country_name
+LEFT JOIN dim_date dd
+    ON s.invoice_date::date = dd.full_date;
+
+SELECT COUNT(*) AS fact_sales_count
+FROM fact_sales;
+
+
+SELECT
+    COUNT(*) FILTER (WHERE customer_key IS NULL) AS missing_customer_keys,
+    COUNT(*) FILTER (WHERE product_key IS NULL) AS missing_product_keys,
+    COUNT(*) FILTER (WHERE country_key IS NULL) AS missing_country_keys,
+    COUNT(*) FILTER (WHERE date_key IS NULL) AS missing_date_keys
+FROM fact_sales;
