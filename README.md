@@ -122,7 +122,7 @@ ERROR = 0
 
 ### Lineage Graph
 
-![dbt Lineage](images/dbt_lineage.png)
+![dbt Lineage](images/Lineage_Graph.png)
 
 ---
 
@@ -140,7 +140,7 @@ Tracks:
 * Revenue by Country
 * Repeat Customer Percentage
 
-![Executive Dashboard](images/executive_dashboard.png)
+![Executive Dashboard](images/Executive_Summary.png)
 
 ---
 
@@ -153,7 +153,7 @@ Tracks:
 * Revenue Distribution Across Products
 * Revenue per Product
 
-![Product Analytics](images/product_analytics.png)
+![Product Analytics](images/Product_Performance.png)
 
 ---
 
@@ -167,7 +167,7 @@ Tracks:
 * Repeat Customer Percentage
 * Customer Revenue Distribution
 
-![Customer Analytics](images/customer_analytics.png)
+![Customer Analytics](images/Customer_Insights.png)
 
 ---
 
