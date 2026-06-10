@@ -140,7 +140,7 @@ Tracks:
 * Revenue by Country
 * Repeat Customer Percentage
 
-![Executive Dashboard](images/Executive_Summary.png)
+![Executive Dashboard](images/Exrecutive_Summary.png)
 
 ---
 
